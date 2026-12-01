@@ -1,0 +1,422 @@
+<title>Hours &amp; Wages</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: one-column phone app; sticky header, month calendar, bottom tab bar. */
+:root{
+  --bg:#F3F5F2; --surface:#FFFFFF; --sunk:#E8ECE7; --line:#D5DBD3;
+  --fg:#18211D; --muted:#5D6B64; --accent:#1E6B55; --accent-fg:#FFFFFF;
+  --accent-soft:#D6EBE2; --money:#8A5A00; --money-soft:#FBEFD5; --danger:#B3261E;
+  --today:#1E6B55;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#101613; --surface:#18201C; --sunk:#202A25; --line:#2E3A34;
+  --fg:#E6EEE9; --muted:#97A69E; --accent:#5CC4A0; --accent-fg:#06231A;
+  --accent-soft:#1D3A30; --money:#F2C46B; --money-soft:#3A2E14; --danger:#FF8A80; --today:#5CC4A0;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#101613; --surface:#18201C; --sunk:#202A25; --line:#2E3A34;
+  --fg:#E6EEE9; --muted:#97A69E; --accent:#5CC4A0; --accent-fg:#06231A;
+  --accent-soft:#1D3A30; --money:#F2C46B; --money-soft:#3A2E14; --danger:#FF8A80; --today:#5CC4A0;
+  color-scheme:dark}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--fg)}
+body{font-family:var(--font);font-size:16px;line-height:1.4;margin:0;-webkit-text-size-adjust:100%;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+body.no-tabs{padding-bottom:24px}
+.wrap{max-width:560px;margin:0 auto}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+h1,h2,h3{margin:0;text-wrap:balance}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.label{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+
+/* header */
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:14px 10px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand .mark{width:34px;height:34px;border-radius:10px;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center;font-weight:800;font-size:15px;flex:none}
+.brand h1{font-size:19px;font-weight:750;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600;white-space:nowrap}
+
+/* generic */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.row{display:flex;gap:10px;align-items:center}
+.btn{border:0;border-radius:12px;padding:14px 16px;font-weight:650;background:var(--sunk);color:var(--fg);display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;min-height:48px;text-align:center}
+.btn.primary{background:var(--accent);color:var(--accent-fg)}
+.btn.money{background:var(--money-soft);color:var(--money)}
+.btn.danger{background:transparent;color:var(--danger);border:1px solid var(--line)}
+.btn.block{width:100%}
+.btn:disabled{opacity:.5;cursor:default}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:14px;font-weight:600}
+.field input{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:12px 14px;min-height:48px;width:100%;font-size:17px}
+.field .hint{font-size:13px;color:var(--muted)}
+.err{color:var(--danger);font-size:14px;min-height:1em}
+.banner{border-radius:12px;padding:12px 14px;background:var(--money-soft);color:var(--money);font-size:14px;font-weight:550}
+.banner.info{background:var(--accent-soft);color:var(--fg)}
+
+/* login */
+.login-hero{padding-block:28px 18px}
+.login-hero h2{font-size:28px;letter-spacing:-.02em;font-weight:780}
+.workers{display:grid;gap:10px}
+.worker-btn{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.avatar{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:750;background:var(--accent-soft);color:var(--accent);flex:none}
+.worker-btn .n{font-weight:700;font-size:17px}
+.worker-btn .s{font-size:13px;color:var(--muted)}
+
+/* totals strip */
+.totals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tot{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+.tot .v{font-size:19px;font-weight:750;margin-top:2px;white-space:nowrap}
+.tot .h{font-size:13px;color:var(--muted)}
+.tot.hl{background:var(--money-soft);border-color:transparent}
+.tot.hl .v{color:var(--money)}
+
+/* calendar */
+.cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-block:16px 8px}
+.cal-head h2{font-size:20px;font-weight:750}
+.iconbtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;font-size:20px;line-height:1}
+.dow,.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dow div{text-align:center;font-size:12px;font-weight:650;color:var(--muted);padding-block:4px}
+.day{aspect-ratio:1/1.18;max-width:100%;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:4px 3px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1px;min-width:0;overflow:hidden}
+.day.out{visibility:hidden}
+.day .d{font-size:14px;font-weight:650}
+.day.today .d{background:var(--today);color:var(--bg);border-radius:999px;min-width:24px;padding:0 5px}
+.day.has{background:var(--accent-soft);border-color:transparent}
+.day .hh{font-size:11px;color:var(--muted);line-height:1.1}
+.day .pp{font-size:11.5px;font-weight:700;color:var(--money);line-height:1.15;white-space:nowrap}
+.day.has .hh{color:var(--fg)}
+
+.weeks{margin-top:16px}
+.wk{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-block:11px;border-bottom:1px solid var(--line)}
+.wk:last-child{border-bottom:0}
+.wk .r{text-align:right;white-space:nowrap}
+.wk .p{font-weight:700;color:var(--money)}
+
+/* sheet */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:560px;border-radius:20px 20px 0 0;max-height:92vh;overflow:auto;
+  padding:18px max(16px,env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-right,0px))}
+.sheet h3{font-size:20px;font-weight:750}
+.grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.calc{display:flex;justify-content:space-between;align-items:baseline;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+.calc .p{font-size:22px;font-weight:800;color:var(--money)}
+
+/* pin pad */
+.pin-dots{display:flex;gap:14px;justify-content:center;margin-block:8px 4px}
+.pin-dots span{width:16px;height:16px;border-radius:50%;border:2px solid var(--muted)}
+.pin-dots span.on{background:var(--accent);border-color:var(--accent)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:320px;margin:8px auto 0}
+.pad button{min-height:60px;border-radius:14px;border:1px solid var(--line);background:var(--surface);font-size:24px;font-weight:650}
+.pad button.ghost{background:transparent;border-color:transparent;font-size:16px;color:var(--muted)}
+
+/* tabs */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);
+  display:grid;grid-template-columns:repeat(3,1fr);
+  padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+nav.tabs button{border:0;background:transparent;padding:8px 4px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12.5px;font-weight:650;color:var(--muted)}
+nav.tabs button svg{width:24px;height:24px}
+nav.tabs button[aria-selected="true"]{color:var(--accent)}
+
+.send-list{display:grid;gap:10px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;z-index:40;max-width:calc(100% - 32px);text-align:center}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:15px}
+.kv dt{color:var(--muted)} .kv dd{margin:0;text-align:right;word-break:break-word}
+.copyline{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:14px;background:var(--sunk);border-radius:10px;padding:8px 10px}
+.copyline span{word-break:break-all}
+.copyline button{border:0;background:var(--surface);border-radius:8px;padding:6px 10px;font-weight:650;font-size:13px}
+@media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}}}
+</style>
+
+<div class="wrap" id="root"></div>
+<nav class="tabs" id="tabs" hidden role="tablist">
+  <button data-tab="cal" role="tab" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>Calendar</button>
+  <button data-tab="send" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>Month end</button>
+  <button data-tab="me" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>My details</button>
+</nav>
+<div id="layer"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+(function(){
+"use strict";
+/* ---------- storage ---------- */
+const KEY='hoursWages.v1';
+let storageOK=true;
+function loadDB(){try{const s=localStorage.getItem(KEY);if(s){const d=JSON.parse(s);d.workers=d.workers||[];d.entries=d.entries||{};d.sent=d.sent||{};return d}}catch(e){storageOK=false}return {workers:[],entries:{},sent:{}}}
+let db=loadDB();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db));storageOK=true}catch(e){storageOK=false}}
+function sget(k){try{return sessionStorage.getItem(k)}catch(e){return null}}
+function sset(k,v){try{v==null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch(e){}}
+
+/* ---------- helpers ---------- */
+const $=(s,el=document)=>el.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DOW=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const pad2=n=>String(n).padStart(2,'0');
+const ymd=(y,m,d)=>y+'-'+pad2(m+1)+'-'+pad2(d);
+const dim=(y,m)=>new Date(y,m+1,0).getDate();
+const dowMon=(y,m,d)=>(new Date(y,m,d).getDay()+6)%7; // 0=Mon
+const gbp=n=>'£'+(Math.round(n*100)/100).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
+const gbp0=n=>'£'+(n>=100?Math.round(n).toLocaleString('en-GB'):(Math.round(n*100)/100).toFixed(n%1?2:0));
+const toMin=t=>{if(!t)return null;const [h,m]=t.split(':').map(Number);return h*60+m};
+function shiftMins(start,finish){const a=toMin(start),b=toMin(finish);if(a==null||b==null)return 0;let d=b-a;if(d<=0)d+=1440;return d}
+const hm=mins=>{const h=Math.floor(mins/60),m=mins%60;return m?h+'h '+pad2(m)+'m':h+'h'};
+const dec=mins=>(Math.round(mins/60*100)/100).toString();
+function dayPay(e){return Math.round(shiftMins(e.start,e.finish)/60*e.rate*100)/100}
+function today(){const t=new Date();return {y:t.getFullYear(),m:t.getMonth(),d:t.getDate()}}
+function ukIntl(phone){let p=String(phone||'').replace(/[^\d+]/g,'');if(p.startsWith('+'))return p.slice(1);if(p.startsWith('00'))return p.slice(2);if(p.startsWith('0'))return '44'+p.slice(1);return p}
+const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function initials(n){return (n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase()}
+
+async function hashPin(pin,salt){
+  const txt=salt+':'+pin;
+  try{if(window.crypto&&crypto.subtle){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(txt));return 's:'+[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}}catch(e){}
+  let h=0x811c9dc5;for(let r=0;r<500;r++)for(let i=0;i<txt.length;i++){h^=txt.charCodeAt(i)+r;h=Math.imul(h,16777619)>>>0}return 'f:'+h.toString(16);
+}
+
+/* ---------- state ---------- */
+let me=null; const T=today(); let view={y:T.y,m:T.m}; let tab='cal';
+function worker(){return db.workers.find(w=>w.id===me)}
+function ents(){return db.entries[me]||(db.entries[me]={})}
+
+/* ---------- totals ---------- */
+function monthEntries(y,m){const E=ents(),out=[];for(let d=1;d<=dim(y,m);d++){const k=ymd(y,m,d);if(E[k])out.push({d,k,e:E[k]})}return out}
+function sumList(list){let mins=0,pay=0,days=0;list.forEach(x=>{mins+=shiftMins(x.e.start,x.e.finish);pay+=dayPay(x.e);days++});return {mins,pay:Math.round(pay*100)/100,days}}
+function weeksOfMonth(y,m){ // Mon–Sun weeks, clipped to the month
+  const n=dim(y,m),weeks=[];let cur=null;
+  for(let d=1;d<=n;d++){if(!cur||dowMon(y,m,d)===0){cur={from:d,to:d,list:[]};weeks.push(cur)}cur.to=d;const k=ymd(y,m,d),e=ents()[k];if(e)cur.list.push({d,k,e})}
+  return weeks.map(w=>Object.assign(w,sumList(w.list)));
+}
+function thisWeek(){const t=new Date(T.y,T.m,T.d);const back=(t.getDay()+6)%7;const list=[];for(let i=0;i<7;i++){const x=new Date(T.y,T.m,T.d-back+i);const k=ymd(x.getFullYear(),x.getMonth(),x.getDate());const e=ents()[k];if(e)list.push({k,e})}return sumList(list)}
+const fmtRange=(y,m,w)=>w.from===w.to?w.from+' '+MONTHS[m].slice(0,3):w.from+'–'+w.to+' '+MONTHS[m].slice(0,3);
+
+/* ---------- UI shell ---------- */
+const root=$('#root'),layer=$('#layer'),tabs=$('#tabs');
+function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+function closeSheet(){layer.innerHTML=''}
+function sheet(html,onMount){layer.innerHTML='<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>'+html+'</div></div>';
+  $('#scrim').addEventListener('click',e=>{if(e.target.id==='scrim')closeSheet()});onMount&&onMount($('.sheet',layer))}
+function confirmSheet(title,body,okLabel,onOk){sheet('<div class="stack"><h3>'+esc(title)+'</h3><p class="muted" style="margin:0">'+esc(body)+'</p><div class="two"><button class="btn" id="cNo">Cancel</button><button class="btn primary" id="cYes" style="background:var(--danger);color:#fff">'+esc(okLabel)+'</button></div></div>',s=>{$('#cNo',s).onclick=closeSheet;$('#cYes',s).onclick=()=>{closeSheet();onOk()}})}
+
+tabs.addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(!b)return;tab=b.dataset.tab;render();window.scrollTo(0,0)});
+
+function header(){const w=worker();return '<header class="top"><div class="brand"><div class="mark">£</div><h1>Hours &amp; Wages</h1></div>'+(w?'<button class="chip" id="logout" aria-label="Switch worker">'+esc(w.name.split(' ')[0])+' · Log out</button>':'')+'</header>'}
+
+function render(){
+  if(!me){tabs.hidden=true;document.body.classList.add('no-tabs');renderLogin();return}
+  tabs.hidden=false;document.body.classList.remove('no-tabs');
+  tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab?'true':'false'));
+  if(tab==='cal')renderCal();else if(tab==='send')renderSend();else renderMe();
+  const lo=$('#logout');if(lo)lo.onclick=()=>{me=null;sset('hw.me',null);tab='cal';render()};
+}
+
+/* ---------- login ---------- */
+function renderLogin(){
+  const list=db.workers.map(w=>'<button class="worker-btn" data-id="'+w.id+'"><span class="avatar">'+esc(initials(w.name))+'</span><span><span class="n">'+esc(w.name)+'</span><br><span class="s">Tap to enter your PIN</span></span></button>').join('');
+  root.innerHTML=header()+'<section class="login-hero stack"><h2>'+(db.workers.length?'Who’s logging hours?':'Log your shifts, see your pay')+'</h2><p class="muted" style="margin:0">'+(db.workers.length?'Pick your name. Each person has their own PIN, rate and calendar.':'Tap a day, put in your start and finish times, and your daily, weekly and monthly pay is worked out for you. Start by making your profile.')+'</p></section>'+
+  (isIOS&&!standalone&&location.protocol==='https:'?'<div class="banner info" style="margin-bottom:12px"><b>Add this to your Home Screen first.</b> In Safari tap the Share button, then “Add to Home Screen”. Always open the app from that icon: shifts saved there stay put, and Safari can clear websites that aren’t on the Home Screen.</div>':'')+
+  (storageOK?'':'<div class="banner" style="margin-bottom:12px">This browser is blocking storage, so shifts won’t be kept after you close it. Open the app in Safari or Chrome normally (not a private window).</div>')+
+  '<div class="workers">'+list+'</div><div style="margin-top:14px" class="stack"><button class="btn '+(db.workers.length?'':'primary ')+'block" id="addW">+ Add a worker</button>'+
+  (db.workers.length?'':'<button class="btn block" id="restore">Restore from a backup file</button>')+
+  '<p class="small muted" style="margin:6px 0 0">Everything is saved on this phone only. Nothing is uploaded anywhere.</p></div>';
+  root.querySelectorAll('.worker-btn').forEach(b=>b.onclick=()=>pinSheet(b.dataset.id));
+  $('#addW').onclick=()=>workerForm(null);
+  const r=$('#restore');if(r)r.onclick=restoreBackup;
+}
+
+function pinSheet(id){
+  const w=db.workers.find(x=>x.id===id);let val='';
+  sheet('<div class="stack" style="text-align:center"><div class="avatar" style="margin:0 auto">'+esc(initials(w.name))+'</div><h3>'+esc(w.name)+'</h3><p class="muted small" style="margin:0">Enter your 4-digit PIN</p><div class="pin-dots" id="dots">'+'<span></span>'.repeat(4)+'</div><div class="err" id="pinErr"></div><div class="pad" id="pad">'+
+    [1,2,3,4,5,6,7,8,9].map(n=>'<button data-k="'+n+'">'+n+'</button>').join('')+'<button class="ghost" data-k="x">Cancel</button><button data-k="0">0</button><button class="ghost" data-k="b" aria-label="Delete">⌫</button></div></div>',s=>{
+    const dots=()=>$('#dots',s).querySelectorAll('span').forEach((d,i)=>d.classList.toggle('on',i<val.length));
+    $('#pad',s).onclick=async e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;
+      if(k==='x')return closeSheet();if(k==='b'){val=val.slice(0,-1);dots();return}
+      if(val.length<4){val+=k;dots()}
+      if(val.length===4){const h=await hashPin(val,w.salt);if(h===w.pin){me=w.id;sset('hw.me',me);closeSheet();tab='cal';view={y:T.y,m:T.m};render()}else{$('#pinErr',s).textContent='That PIN doesn’t match. Try again.';val='';dots()}}
+    };
+  });
+}
+
+function workerForm(id){
+  const w=id?db.workers.find(x=>x.id===id):{name:'',phone:'',email:'',rate:''};
+  sheet('<form class="stack" id="wf" novalidate><h3>'+(id?'Edit my details':'New worker')+'</h3>'+
+   '<div class="field"><label for="wName">Name</label><input id="wName" autocomplete="name" value="'+esc(w.name)+'" required></div>'+
+   '<div class="field"><label for="wRate">Hourly rate (£)</label><input id="wRate" inputmode="decimal" placeholder="12.21" value="'+esc(w.rate)+'"><span class="hint">Paid for the full time at work. You can change it later; past shifts keep the rate they were logged at.</span></div>'+
+   '<div class="field"><label for="wPhone">WhatsApp number</label><input id="wPhone" type="tel" autocomplete="tel" placeholder="07700 900123" value="'+esc(w.phone)+'"><span class="hint">The month-end PDF goes to this number.</span></div>'+
+   '<div class="field"><label for="wEmail">Email for records</label><input id="wEmail" type="email" autocomplete="email" placeholder="name@example.com" value="'+esc(w.email)+'"></div>'+
+   (id?'':'<div class="two"><div class="field"><label for="wPin">4-digit PIN</label><input id="wPin" inputmode="numeric" maxlength="4" pattern="\\d{4}" autocomplete="new-password" type="password"></div><div class="field"><label for="wPin2">PIN again</label><input id="wPin2" inputmode="numeric" maxlength="4" autocomplete="new-password" type="password"></div></div>')+
+   '<div class="err" id="wErr"></div><div class="two"><button type="button" class="btn" id="wCancel">Cancel</button><button class="btn primary" type="submit">'+(id?'Save':'Create profile')+'</button></div></form>',s=>{
+    $('#wCancel',s).onclick=closeSheet;
+    $('#wf',s).onsubmit=async e=>{e.preventDefault();const err=$('#wErr',s);
+      const name=$('#wName',s).value.trim(),rate=parseFloat(String($('#wRate',s).value).replace(/[£,\s]/g,'')),phone=$('#wPhone',s).value.trim(),email=$('#wEmail',s).value.trim();
+      if(!name)return err.textContent='Enter a name.';
+      if(!(rate>0))return err.textContent='Enter your hourly rate, for example 12.21.';
+      if(phone&&ukIntl(phone).length<10)return err.textContent='That phone number looks too short.';
+      if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return err.textContent='That email address doesn’t look right.';
+      if(!id){const p=$('#wPin',s).value,p2=$('#wPin2',s).value;if(!/^\d{4}$/.test(p))return err.textContent='Choose a 4-digit PIN.';if(p!==p2)return err.textContent='The two PINs don’t match.';
+        if(db.workers.some(x=>x.name.toLowerCase()===name.toLowerCase()))return err.textContent='There’s already a worker with that name.';
+        const salt=uid();const nw={id:uid(),name,rate,phone,email,salt,pin:await hashPin(p,salt)};db.workers.push(nw);db.entries[nw.id]={};save();me=nw.id;sset('hw.me',me);closeSheet();tab='cal';render();toast('Profile created');return}
+      Object.assign(w,{name,rate,phone,email});save();closeSheet();render();toast('Details saved');
+    };
+  });
+}
+
+/* ---------- calendar ---------- */
+function renderCal(){
+  const {y,m}=view,n=dim(y,m),first=dowMon(y,m,1),E=ents(),w=worker();
+  const ms=sumList(monthEntries(y,m)),tw=thisWeek();
+  let cells='';for(let i=0;i<first;i++)cells+='<div class="day out" aria-hidden="true"></div>';
+  for(let d=1;d<=n;d++){const k=ymd(y,m,d),e=E[k],isT=(y===T.y&&m===T.m&&d===T.d);
+    const mins=e?shiftMins(e.start,e.finish):0;
+    cells+='<button class="day'+(e?' has':'')+(isT?' today':'')+'" data-k="'+k+'" aria-label="'+d+' '+MONTHS[m]+(e?', '+hm(mins)+', '+gbp(dayPay(e)):'')+'"><span class="d num">'+d+'</span>'+(e?'<span class="hh num">'+dec(mins)+'h</span><span class="pp num">'+gbp0(dayPay(e))+'</span>':'')+'</button>'}
+  const weeks=weeksOfMonth(y,m).map(wk=>'<div class="wk"><div><div style="font-weight:650">'+fmtRange(y,m,wk)+'</div><div class="small muted">'+(wk.days?wk.days+' shift'+(wk.days>1?'s':''):'No shifts')+'</div></div><div class="r num"><div class="p">'+gbp(wk.pay)+'</div><div class="small muted">'+hm(wk.mins)+'</div></div></div>').join('');
+  const prevM=(m+11)%12,prevY=m===0?y-1:y;const prevSent=db.sent[me+':'+prevY+'-'+pad2(prevM+1)];
+  const prevHas=monthEntries(prevY,prevM).length>0;
+  const nudge=(y===T.y&&m===T.m&&((T.d<=7&&prevHas&&!prevSent)||T.d===n))?'<div class="banner" style="margin-top:12px">'+(T.d===n?'It’s the last day of the month. Send your '+MONTHS[m]+' summary once today’s shift is in.':'Your '+MONTHS[prevM]+' summary hasn’t been sent yet.')+' <button class="chip" id="goSend" style="margin-left:6px">Month end</button></div>':'';
+  root.innerHTML=header()+
+   '<div class="totals"><div class="tot"><div class="label">Today</div><div class="v num">'+(E[ymd(T.y,T.m,T.d)]?gbp(dayPay(E[ymd(T.y,T.m,T.d)])):'—')+'</div><div class="h num">'+(E[ymd(T.y,T.m,T.d)]?hm(shiftMins(E[ymd(T.y,T.m,T.d)].start,E[ymd(T.y,T.m,T.d)].finish)):'not logged')+'</div></div>'+
+   '<div class="tot"><div class="label">This week</div><div class="v num">'+gbp(tw.pay)+'</div><div class="h num">'+hm(tw.mins)+'</div></div>'+
+   '<div class="tot hl"><div class="label">'+MONTHS[m].slice(0,3)+' total</div><div class="v num">'+gbp(ms.pay)+'</div><div class="h num">'+hm(ms.mins)+'</div></div></div>'+nudge+
+   '<div class="cal-head"><button class="iconbtn" id="prev" aria-label="Previous month">‹</button><h2>'+MONTHS[m]+' '+y+'</h2><button class="iconbtn" id="next" aria-label="Next month">›</button></div>'+
+   '<div class="dow">'+DOW.map(d=>'<div>'+d+'</div>').join('')+'</div><div class="grid" id="grid">'+cells+'</div>'+
+   '<p class="small muted" style="margin:10px 2px 0">Tap a day to add or change a shift. Rate: '+gbp(w.rate)+' an hour.</p>'+
+   '<section class="card weeks"><div class="label" style="margin-bottom:2px">Weekly totals · Mon to Sun</div>'+weeks+'<div class="wk" style="border-top:2px solid var(--line);border-bottom:0"><div style="font-weight:750">'+MONTHS[m]+' total</div><div class="r num"><div class="p" style="font-size:18px">'+gbp(ms.pay)+'</div><div class="small muted">'+hm(ms.mins)+' · '+ms.days+' shift'+(ms.days===1?'':'s')+'</div></div></div></section>';
+  $('#prev').onclick=()=>{view=m===0?{y:y-1,m:11}:{y,m:m-1};render()};
+  $('#next').onclick=()=>{view=m===11?{y:y+1,m:0}:{y,m:m+1};render()};
+  $('#grid').onclick=e=>{const b=e.target.closest('button.day');if(b)dayEditor(b.dataset.k)};
+  const gs=$('#goSend');if(gs)gs.onclick=()=>{tab='send';if(T.d<=7&&T.d!==n)view={y:prevY,m:prevM};render()};
+}
+
+function lastShift(){const E=ents();const ks=Object.keys(E).sort();return ks.length?E[ks[ks.length-1]]:null}
+function dayEditor(k){
+  const E=ents(),w=worker(),e=E[k],[yy,mm,dd]=k.split('-').map(Number);const dt=new Date(yy,mm-1,dd);
+  const ls=lastShift();
+  const st=e?e.start:(ls?ls.start:'09:00'),fi=e?e.finish:(ls?ls.finish:'17:00'),rate=e?e.rate:w.rate;
+  sheet('<form class="stack" id="df"><div><div class="label">'+(e?'Edit shift':'Add shift')+'</div><h3>'+dt.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})+'</h3></div>'+
+   '<div class="two"><div class="field"><label for="dStart">Start</label><input id="dStart" type="time" step="300" value="'+st+'" required></div><div class="field"><label for="dFinish">Finish</label><input id="dFinish" type="time" step="300" value="'+fi+'" required></div></div>'+
+   '<div class="field"><label for="dRate">Rate for this shift (£/hour)</label><input id="dRate" inputmode="decimal" value="'+rate+'"></div>'+
+   '<div class="calc"><div><div class="label">Pay for the day</div><div class="small muted num" id="dHrs"></div></div><div class="p num" id="dPay"></div></div><div class="err" id="dErr"></div>'+
+   '<button class="btn primary block" type="submit">'+(e?'Save changes':'Save shift')+'</button>'+(e?'<button class="btn danger block" type="button" id="dDel">Remove this shift</button>':'')+'<button class="btn block" type="button" id="dCancel">Cancel</button></form>',s=>{
+    const upd=()=>{const a=$('#dStart',s).value,b=$('#dFinish',s).value,r=parseFloat($('#dRate',s).value)||0;const mins=shiftMins(a,b);
+      $('#dHrs',s).textContent=hm(mins)+' ('+dec(mins)+' hrs) at '+gbp(r)+(toMin(b)!=null&&toMin(a)!=null&&toMin(b)<=toMin(a)?' · finishes next day':'');
+      $('#dPay',s).textContent=gbp(Math.round(mins/60*r*100)/100)};
+    s.addEventListener('input',upd);upd();
+    $('#dCancel',s).onclick=closeSheet;
+    const del=$('#dDel',s);if(del)del.onclick=()=>{delete E[k];save();closeSheet();render();toast('Shift removed')};
+    $('#df',s).onsubmit=ev=>{ev.preventDefault();const a=$('#dStart',s).value,b=$('#dFinish',s).value,r=parseFloat(String($('#dRate',s).value).replace(/[£,\s]/g,''));
+      if(!a||!b)return $('#dErr',s).textContent='Enter both a start and a finish time.';
+      if(!(r>0))return $('#dErr',s).textContent='Enter the hourly rate for this shift.';
+      if(a===b)return $('#dErr',s).textContent='Start and finish are the same time.';
+      E[k]={start:a,finish:b,rate:r};save();closeSheet();render();toast('Saved · '+gbp(dayPay(E[k])))};
+  });
+}
+
+/* ---------- month end ---------- */
+function summaryText(y,m){const w=worker(),ms=sumList(monthEntries(y,m));return 'Wages summary for '+w.name+', '+MONTHS[m]+' '+y+': '+ms.days+' shift'+(ms.days===1?'':'s')+', '+hm(ms.mins)+' ('+dec(ms.mins)+' hrs), total '+gbp(ms.pay)+'.'}
+function fullText(y,m){const lines=[summaryText(y,m),''];weeksOfMonth(y,m).forEach(wk=>{if(wk.days){lines.push('Week '+fmtRange(y,m,wk)+': '+hm(wk.mins)+', '+gbp(wk.pay));wk.list.forEach(x=>{const dt=new Date(y,m,x.d);lines.push('  '+dt.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+'  '+x.e.start+'–'+x.e.finish+'  '+dec(shiftMins(x.e.start,x.e.finish))+'h  '+gbp(dayPay(x.e)))})}});return lines.join('\n')}
+
+function buildPdf(y,m){
+  if(!window.jspdf)throw new Error('nolib');
+  const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4'}),w=worker();
+  const G=[30,107,85],INK=[24,33,29],MUT=[93,107,100];let Y=0;
+  const head=()=>{doc.setFillColor(...G);doc.rect(0,0,210,30,'F');doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text('Wages summary',14,14);doc.setFontSize(12);doc.setFont('helvetica','normal');doc.text(MONTHS[m]+' '+y,14,22);doc.setFontSize(10);doc.text('Generated '+new Date().toLocaleDateString('en-GB'),196,22,{align:'right'});Y=40};
+  head();
+  doc.setTextColor(...INK);doc.setFontSize(13);doc.setFont('helvetica','bold');doc.text(w.name,14,Y);Y+=6;doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(...MUT);
+  doc.text([w.phone&&('Phone: '+w.phone),w.email&&('Email: '+w.email),'Standard rate: '+gbp(w.rate)+' per hour (paid for full time at work)'].filter(Boolean).join('    '),14,Y);Y+=10;
+  const C=[14,40,58,78,100,128,196];
+  const th=()=>{doc.setFillColor(232,236,231);doc.rect(12,Y-5,186,8,'F');doc.setFontSize(9);doc.setFont('helvetica','bold');doc.setTextColor(...MUT);['Date','Day','Start','Finish','Hours','Rate'].forEach((t,i)=>doc.text(t,C[i],Y));doc.text('Pay',C[6],Y,{align:'right'});Y+=8};
+  th();
+  const brk=need=>{if(Y+need>282){doc.addPage();head();th()}};
+  weeksOfMonth(y,m).forEach(wk=>{if(!wk.days)return;
+    wk.list.forEach(x=>{brk(7);const dt=new Date(y,m,x.d),mins=shiftMins(x.e.start,x.e.finish);doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(...INK);
+      doc.text(pad2(x.d)+'/'+pad2(m+1)+'/'+y,C[0],Y);doc.text(DOW[dowMon(y,m,x.d)],C[1],Y);doc.text(x.e.start,C[2],Y);doc.text(x.e.finish+(toMin(x.e.finish)<=toMin(x.e.start)?' (+1)':''),C[3],Y);doc.text(hm(mins),C[4],Y);doc.text(gbp(x.e.rate),C[5],Y);doc.text(gbp(dayPay(x.e)),C[6],Y,{align:'right'});Y+=6.5});
+    brk(10);doc.setDrawColor(213,219,211);doc.line(14,Y-4,196,Y-4);doc.setFont('helvetica','bold');doc.setTextColor(...G);doc.text('Week '+fmtRange(y,m,wk),C[0],Y);doc.text(hm(wk.mins),C[4],Y);doc.text(gbp(wk.pay),C[6],Y,{align:'right'});Y+=10});
+  const ms=sumList(monthEntries(y,m));brk(24);
+  doc.setFillColor(251,239,213);doc.roundedRect(12,Y-2,186,20,3,3,'F');doc.setTextColor(138,90,0);doc.setFontSize(11);doc.setFont('helvetica','bold');doc.text('Month total',18,Y+6);doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text(ms.days+' shift'+(ms.days===1?'':'s')+'   '+hm(ms.mins)+' ('+dec(ms.mins)+' hrs)',18,Y+13);doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text(gbp(ms.pay),192,Y+11,{align:'right'});
+  return doc.output('blob');
+}
+const fileName=(y,m)=>('Wages '+worker().name+' '+MONTHS[m]+' '+y+'.pdf').replace(/[\/\\:*?"<>|]/g,'');
+function markSent(y,m){db.sent[me+':'+y+'-'+pad2(m+1)]=new Date().toISOString();save()}
+function downloadBlob(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},4000)}
+
+function renderSend(){
+  const {y,m}=view,w=worker(),ms=sumList(monthEntries(y,m)),key=me+':'+y+'-'+pad2(m+1),sent=db.sent[key];
+  const intl=ukIntl(w.phone),canShareFiles=(()=>{try{return !!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'a.pdf',{type:'application/pdf'})]}))}catch(e){return false}})();
+  const wa=intl?'https://wa.me/'+intl+'?text='+encodeURIComponent(summaryText(y,m)+' The PDF is attached.'):'';
+  const mail=w.email?'mailto:'+w.email+'?subject='+encodeURIComponent('Wages record '+MONTHS[m]+' '+y+' – '+w.name)+'&body='+encodeURIComponent(fullText(y,m)):'';
+  root.innerHTML=header()+
+   '<div class="cal-head"><button class="iconbtn" id="prev" aria-label="Previous month">‹</button><h2>'+MONTHS[m]+' '+y+'</h2><button class="iconbtn" id="next" aria-label="Next month">›</button></div>'+
+   '<div class="card stack"><div class="label">Month summary</div><div class="row" style="justify-content:space-between;align-items:baseline"><div class="num" style="font-size:32px;font-weight:800;color:var(--money)">'+gbp(ms.pay)+'</div><div class="num muted" style="text-align:right">'+hm(ms.mins)+'<br>'+ms.days+' shift'+(ms.days===1?'':'s')+'</div></div>'+
+   (sent?'<div class="banner info">Last sent '+new Date(sent).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'</div>':'')+'</div>'+
+   '<div class="stack" style="margin-top:14px">'+
+   (ms.days?'':'<div class="banner">No shifts logged for '+MONTHS[m]+' yet.</div>')+
+   '<button class="btn primary block" id="share" '+(ms.days?'':'disabled')+'>'+(canShareFiles?'Send PDF (WhatsApp, email…)':'Save the PDF')+'</button>'+
+   (canShareFiles?'<p class="small muted" style="margin:-4px 2px 0">Your phone’s share menu opens. Pick WhatsApp, then choose '+(w.phone?esc(w.phone):'the contact')+'. Do it again and pick Mail for the email copy.</p>':'<p class="small muted" style="margin:-4px 2px 0">This browser can’t pass files straight to WhatsApp. Save the PDF, then attach it in the chat below.</p>')+
+   '<div class="send-list">'+
+   (wa?'<a class="btn block" id="waLink" href="'+wa+'" target="_blank" rel="noopener">Open WhatsApp chat with '+esc(w.phone)+'</a>':'<div class="banner">Add a WhatsApp number in My details to open the chat from here.</div>')+
+   (mail?'<a class="btn block" id="mailLink" href="'+esc(mail)+'">Email the record to '+esc(w.email)+'</a>':'<div class="banner">Add an email address in My details to email a copy.</div>')+
+   (canShareFiles&&ms.days?'<button class="btn block" id="dl">Save the PDF to this phone</button>':'')+
+   '</div>'+
+   '<div class="card stack small"><div class="label">Sending to</div>'+(w.phone?'<div class="copyline"><span>WhatsApp: '+esc(w.phone)+'</span><button data-copy="'+esc(w.phone)+'">Copy</button></div>':'')+(w.email?'<div class="copyline"><span>Email: '+esc(w.email)+'</span><button data-copy="'+esc(w.email)+'">Copy</button></div>':'')+
+   '<p class="muted" style="margin:0">The app can’t send messages by itself. It builds the PDF and opens WhatsApp or your email ready to send, and you press send.</p></div></div>';
+  $('#prev').onclick=()=>{view=m===0?{y:y-1,m:11}:{y,m:m-1};render()};
+  $('#next').onclick=()=>{view=m===11?{y:y+1,m:0}:{y,m:m+1};render()};
+  root.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{const v=b.dataset.copy;try{navigator.clipboard.writeText(v).then(()=>toast('Copied'),()=>toast(v))}catch(e){toast(v)}});
+  const mk=()=>{try{return buildPdf(y,m)}catch(e){toast(e.message==='nolib'?'The PDF maker didn’t load. Connect to the internet once and try again.':'Couldn’t make the PDF.');return null}};
+  $('#share').onclick=async()=>{const blob=mk();if(!blob)return;const name=fileName(y,m);
+    if(canShareFiles){try{await navigator.share({files:[new File([blob],name,{type:'application/pdf'})],title:'Wages '+MONTHS[m]+' '+y,text:summaryText(y,m)});markSent(y,m);render();toast('Shared')}catch(e){if(e&&e.name==='AbortError')return;downloadBlob(blob,name);toast('Saved the PDF instead')}}
+    else{downloadBlob(blob,name);markSent(y,m);toast('PDF saved. Attach it in WhatsApp.');render()}};
+  const dl=$('#dl');if(dl)dl.onclick=()=>{const blob=mk();if(blob){downloadBlob(blob,fileName(y,m));toast('PDF saved')}};
+}
+
+/* ---------- my details ---------- */
+function renderMe(){
+  const w=worker(),n=Object.keys(ents()).length;
+  root.innerHTML=header()+'<div class="stack" style="margin-top:8px"><div class="card stack"><div class="row"><span class="avatar">'+esc(initials(w.name))+'</span><div style="min-width:0"><div style="font-weight:750;font-size:18px">'+esc(w.name)+'</div><div class="small muted">'+n+' shift'+(n===1?'':'s')+' saved on this phone</div></div></div>'+
+   '<dl class="kv"><dt>Hourly rate</dt><dd class="num">'+gbp(w.rate)+'</dd><dt>WhatsApp</dt><dd>'+(esc(w.phone)||'<span class="muted">not set</span>')+'</dd><dt>Email</dt><dd>'+(esc(w.email)||'<span class="muted">not set</span>')+'</dd></dl>'+
+   '<button class="btn primary block" id="edit">Edit details and rate</button><button class="btn block" id="pin">Change PIN</button></div>'+
+   '<div class="card stack"><div class="label">Backup</div><p class="small muted" style="margin:0">Shifts live only on this phone. If the phone is lost or the browser data is cleared, they go too. Save a backup file now and then, for example to your email or Google Drive.</p><button class="btn block" id="bk">Save a backup file</button><button class="btn block" id="rs">Restore from a backup file</button></div>'+
+   '<button class="btn danger block" id="del">Delete my profile and shifts</button></div>';
+  $('#edit').onclick=()=>workerForm(me);
+  $('#pin').onclick=changePin;
+  $('#bk').onclick=()=>{const data={app:'hours-wages',v:1,saved:new Date().toISOString(),workers:db.workers,entries:db.entries,sent:db.sent};downloadBlob(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}),'hours-wages-backup-'+new Date().toISOString().slice(0,10)+'.json');toast('Backup saved')};
+  $('#rs').onclick=restoreBackup;
+  $('#del').onclick=()=>confirmSheet('Delete '+w.name+'?','This removes the profile and every shift logged on this phone. It can’t be undone unless you have a backup file.','Delete',()=>{db.workers=db.workers.filter(x=>x.id!==me);delete db.entries[me];save();me=null;sset('hw.me',null);render();toast('Profile deleted')});
+}
+function changePin(){
+  const w=worker();
+  sheet('<form class="stack" id="pf"><h3>Change PIN</h3><div class="field"><label for="pOld">Current PIN</label><input id="pOld" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password"></div><div class="two"><div class="field"><label for="pNew">New PIN</label><input id="pNew" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password"></div><div class="field"><label for="pNew2">New PIN again</label><input id="pNew2" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password"></div></div><div class="err" id="pErr"></div><div class="two"><button type="button" class="btn" id="pC">Cancel</button><button class="btn primary">Save PIN</button></div></form>',s=>{
+    $('#pC',s).onclick=closeSheet;
+    $('#pf',s).onsubmit=async e=>{e.preventDefault();const o=$('#pOld',s).value,a=$('#pNew',s).value,b=$('#pNew2',s).value,err=$('#pErr',s);
+      if(await hashPin(o,w.salt)!==w.pin)return err.textContent='Current PIN is wrong.';
+      if(!/^\d{4}$/.test(a))return err.textContent='New PIN must be 4 digits.';if(a!==b)return err.textContent='The new PINs don’t match.';
+      w.salt=uid();w.pin=await hashPin(a,w.salt);save();closeSheet();toast('PIN changed')};
+  });
+}
+function restoreBackup(){
+  const inp=document.createElement('input');inp.type='file';inp.accept='application/json,.json';
+  inp.onchange=()=>{const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(d.app!=='hours-wages'||!Array.isArray(d.workers))throw 0;
+    let added=0;d.workers.forEach(w=>{const ex=db.workers.find(x=>x.id===w.id);if(!ex){db.workers.push(w);added++}db.entries[w.id]=Object.assign({},db.entries[w.id]||{},(d.entries||{})[w.id]||{})});Object.assign(db.sent,d.sent||{});save();render();toast('Backup restored'+(added?' · '+added+' worker'+(added>1?'s':'')+' added':''))}catch(e){toast('That file isn’t a Hours & Wages backup.')}};r.readAsText(f)};
+  inp.click();
+}
+
+/* ---------- boot ---------- */
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+const saved=sget('hw.me');if(saved&&db.workers.some(w=>w.id===saved))me=saved;
+render();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){const t=today();if(t.d!==T.d||t.m!==T.m){Object.assign(T,t);render()}}});
+window.__hw={db:()=>db,shiftMins,dayPay,weeksOfMonth,ukIntl};
+})();
+</script>
