@@ -267,10 +267,11 @@ function pinSheet(id){
 }
 
 function workerForm(id){
-  const w=id?db.workers.find(x=>x.id===id):{name:'',phone:'',email:'',rate:''};
+  const w=id?db.workers.find(x=>x.id===id):{name:'',phone:'',email:'',rate:'',fullStart:'09:00',fullFinish:'17:00'};
   sheet('<form class="stack" id="wf" novalidate><h3>'+(id?'Edit my details':'New worker')+'</h3>'+
    '<div class="field"><label for="wName">Name</label><input id="wName" autocomplete="name" value="'+esc(w.name)+'" required></div>'+
    '<div class="field"><label for="wRate">Hourly rate (£)</label><input id="wRate" inputmode="decimal" placeholder="12.21" value="'+esc(w.rate)+'"><span class="hint">Paid for the full time at work. You can change it later; past shifts keep the rate they were logged at.</span></div>'+
+   '<div class="two"><div class="field"><label for="wFS">Full day start</label><input id="wFS" type="time" step="300" value="'+esc(w.fullStart||'')+'"></div><div class="field"><label for="wFF">Full day finish</label><input id="wFF" type="time" step="300" value="'+esc(w.fullFinish||'')+'"></div></div><span class="hint" style="font-size:13px;color:var(--muted);margin-top:-6px">Your usual full day. One tap on the “Full day” button fills these times in.</span>'+
    '<div class="field"><label for="wPhone">WhatsApp number</label><input id="wPhone" type="tel" autocomplete="tel" placeholder="07700 900123" value="'+esc(w.phone)+'"><span class="hint">The month-end PDF goes to this number.</span></div>'+
    '<div class="field"><label for="wEmail">Email for records</label><input id="wEmail" type="email" autocomplete="email" placeholder="name@example.com" value="'+esc(w.email)+'"></div>'+
    (id?'':'<div class="two"><div class="field"><label for="wPin">4-digit PIN</label><input id="wPin" inputmode="numeric" maxlength="4" pattern="\\d{4}" autocomplete="new-password" type="password"></div><div class="field"><label for="wPin2">PIN again</label><input id="wPin2" inputmode="numeric" maxlength="4" autocomplete="new-password" type="password"></div></div>')+
@@ -282,10 +283,13 @@ function workerForm(id){
       if(!(rate>0))return err.textContent='Enter your hourly rate, for example 12.21.';
       if(phone&&ukIntl(phone).length<10)return err.textContent='That phone number looks too short.';
       if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return err.textContent='That email address doesn’t look right.';
+      const fullStart=$('#wFS',s).value,fullFinish=$('#wFF',s).value;
+      if(!!fullStart!==!!fullFinish)return err.textContent='Enter both full day times, or leave both empty.';
+      if(fullStart&&fullStart===fullFinish)return err.textContent='Full day start and finish are the same time.';
       if(!id){const p=$('#wPin',s).value,p2=$('#wPin2',s).value;if(!/^\d{4}$/.test(p))return err.textContent='Choose a 4-digit PIN.';if(p!==p2)return err.textContent='The two PINs don’t match.';
         if(db.workers.some(x=>x.name.toLowerCase()===name.toLowerCase()))return err.textContent='There’s already a worker with that name.';
-        const salt=uid();const nw={id:uid(),name,rate,phone,email,salt,pin:await hashPin(p,salt)};db.workers.push(nw);db.entries[nw.id]={};save();me=nw.id;sset('hw.me',me);closeSheet();tab='cal';render();toast('Profile created');return}
-      Object.assign(w,{name,rate,phone,email});save();closeSheet();render();toast('Details saved');
+        const salt=uid();const nw={id:uid(),name,rate,phone,email,fullStart,fullFinish,salt,pin:await hashPin(p,salt)};db.workers.push(nw);db.entries[nw.id]={};save();me=nw.id;sset('hw.me',me);closeSheet();tab='cal';render();toast('Profile created');return}
+      Object.assign(w,{name,rate,phone,email,fullStart,fullFinish});save();closeSheet();render();toast('Details saved');
     };
   });
 }
@@ -320,8 +324,10 @@ function lastShift(){const E=ents();const ks=Object.keys(E).sort();return ks.len
 function dayEditor(k){
   const E=ents(),w=worker(),e=E[k],[yy,mm,dd]=k.split('-').map(Number);const dt=new Date(yy,mm-1,dd);
   const ls=lastShift();
-  const st=e?e.start:(ls?ls.start:'09:00'),fi=e?e.finish:(ls?ls.finish:'17:00'),rate=e?e.rate:w.rate;
+  const hasFull=!!(w.fullStart&&w.fullFinish);
+  const st=e?e.start:(hasFull?w.fullStart:(ls?ls.start:'09:00')),fi=e?e.finish:(hasFull?w.fullFinish:(ls?ls.finish:'17:00')),rate=e?e.rate:w.rate;
   sheet('<form class="stack" id="df"><div><div class="label">'+(e?'Edit shift':'Add shift')+'</div><h3>'+dt.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})+'</h3></div>'+
+   (hasFull?'<button type="button" class="btn money block" id="dFull">Save as full day · '+w.fullStart+' to '+w.fullFinish+'</button>':'<p class="small muted" style="margin:0">Tip: set your full day times in My details to fill them in with one tap.</p>')+
    '<div class="two"><div class="field"><label for="dStart">Start</label><input id="dStart" type="time" step="300" value="'+st+'" required></div><div class="field"><label for="dFinish">Finish</label><input id="dFinish" type="time" step="300" value="'+fi+'" required></div></div>'+
    '<div class="field"><label for="dRate">Rate for this shift (£/hour)</label><input id="dRate" inputmode="decimal" value="'+rate+'"></div>'+
    '<div class="calc"><div><div class="label">Pay for the day</div><div class="small muted num" id="dHrs"></div></div><div class="p num" id="dPay"></div></div><div class="err" id="dErr"></div>'+
@@ -330,6 +336,7 @@ function dayEditor(k){
       $('#dHrs',s).textContent=hm(mins)+' ('+dec(mins)+' hrs) at '+gbp(r)+(toMin(b)!=null&&toMin(a)!=null&&toMin(b)<=toMin(a)?' · finishes next day':'');
       $('#dPay',s).textContent=gbp(Math.round(mins/60*r*100)/100)};
     s.addEventListener('input',upd);upd();
+    const fb=$('#dFull',s);if(fb)fb.onclick=()=>{$('#dStart',s).value=w.fullStart;$('#dFinish',s).value=w.fullFinish;upd();$('#df',s).requestSubmit()};
     $('#dCancel',s).onclick=closeSheet;
     const del=$('#dDel',s);if(del)del.onclick=()=>{delete E[k];save();closeSheet();render();toast('Shift removed')};
     $('#df',s).onsubmit=ev=>{ev.preventDefault();const a=$('#dStart',s).value,b=$('#dFinish',s).value,r=parseFloat(String($('#dRate',s).value).replace(/[£,\s]/g,''));
@@ -402,7 +409,7 @@ function renderSend(){
 function renderMe(){
   const w=worker(),n=Object.keys(ents()).length;
   root.innerHTML=header()+'<div class="stack" style="margin-top:8px"><div class="card stack"><div class="row"><span class="avatar">'+esc(initials(w.name))+'</span><div style="min-width:0"><div style="font-weight:750;font-size:18px">'+esc(w.name)+'</div><div class="small muted">'+n+' shift'+(n===1?'':'s')+' saved on this phone</div></div></div>'+
-   '<dl class="kv"><dt>Hourly rate</dt><dd class="num">'+gbp(w.rate)+'</dd><dt>WhatsApp</dt><dd>'+(esc(w.phone)||'<span class="muted">not set</span>')+'</dd><dt>Email</dt><dd>'+(esc(w.email)||'<span class="muted">not set</span>')+'</dd></dl>'+
+   '<dl class="kv"><dt>Hourly rate</dt><dd class="num">'+gbp(w.rate)+'</dd><dt>Full day</dt><dd class="num">'+(w.fullStart&&w.fullFinish?w.fullStart+' to '+w.fullFinish+' ('+hm(shiftMins(w.fullStart,w.fullFinish))+')':'<span class="muted">not set</span>')+'</dd><dt>WhatsApp</dt><dd>'+(esc(w.phone)||'<span class="muted">not set</span>')+'</dd><dt>Email</dt><dd>'+(esc(w.email)||'<span class="muted">not set</span>')+'</dd></dl>'+
    '<button class="btn primary block" id="edit">Edit details and rate</button><button class="btn block" id="pin">Change PIN</button></div>'+
    '<div class="card stack"><div class="label">Backup</div><p class="small muted" style="margin:0">Shifts live only on this phone. If the phone is lost or the browser data is cleared, they go too. Save a backup file now and then, for example to your email or Google Drive.</p><button class="btn block" id="bk">Save a backup file</button><button class="btn block" id="rs">Restore from a backup file</button></div>'+
    '<button class="btn danger block" id="del">Delete my profile and shifts</button></div>';
